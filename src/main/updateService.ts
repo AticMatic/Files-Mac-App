@@ -38,46 +38,89 @@ interface GitHubReleaseResponse {
   assets: GitHubReleaseAsset[];
 }
 
-export async function checkForUpdates(): Promise<UpdateInfo> {
-  const currentVersion = app.getVersion();
-  const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
-
-  const response = await net.fetch(apiUrl, {
+async function checkViaWebRedirect(currentVersion: string): Promise<UpdateInfo> {
+  const latestUrl = `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
+  const res = await net.fetch(latestUrl, {
+    redirect: 'follow',
     headers: {
-      Accept: 'application/vnd.github+json',
       'User-Agent': `Files-Mac-App/${currentVersion}`,
+      Accept: 'text/html,application/xhtml+xml',
     },
   });
 
-  if (!response.ok) {
-    throw new Error(`GitHub update check failed (${response.status})`);
+  if (!res.ok) {
+    throw new Error(`Could not reach GitHub Releases (HTTP ${res.status})`);
   }
 
-  const release = (await response.json()) as GitHubReleaseResponse;
-  const latestVersion = (release.tag_name || currentVersion).replace(/^v/i, '');
+  // Final redirected URL is https://github.com/AticMatic/Files-Mac-App/releases/tag/v0.1.1
+  const finalUrl = res.url || latestUrl;
+  const tagMatch = finalUrl.match(/\/releases\/tag\/(v?[\d.]+[^/?#]*)/i);
+  const tagName = tagMatch ? tagMatch[1] : `v${currentVersion}`;
+  const latestVersion = tagName.replace(/^v/i, '');
   const hasUpdate = compareSemver(latestVersion, currentVersion) > 0;
-
-  // Pick the exact macOS architecture DMG (arm64 vs x64), fallback to zip
   const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
-  const assets = release.assets || [];
-  const preferred =
-    assets.find((a) => a.name.endsWith(`-${arch}.dmg`)) ||
-    assets.find((a) => a.name.endsWith('.dmg')) ||
-    assets.find((a) => a.name.endsWith(`-${arch}.zip`)) ||
-    null;
+  const assetName = `Files-${latestVersion}-${arch}.dmg`;
+  const downloadUrl = `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/download/${tagName}/${assetName}`;
 
   return {
     currentVersion,
     latestVersion,
     hasUpdate,
-    releaseName: release.name || `Files v${latestVersion}`,
-    releaseNotes: release.body || '',
-    releaseUrl: release.html_url || `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/latest`,
-    publishedAt: release.published_at || '',
-    assetName: preferred?.name || null,
-    downloadUrl: preferred?.browser_download_url || null,
-    assetSize: preferred?.size || 0,
+    releaseName: `Files v${latestVersion}`,
+    releaseNotes: 'Click "Release Notes" below to view the full changelog on GitHub.',
+    releaseUrl: finalUrl,
+    publishedAt: '',
+    assetName,
+    downloadUrl,
+    assetSize: 0,
   };
+}
+
+export async function checkForUpdates(): Promise<UpdateInfo> {
+  const currentVersion = app.getVersion();
+  const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
+
+  try {
+    const response = await net.fetch(apiUrl, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': `Files-Mac-App/${currentVersion}`,
+      },
+    });
+
+    if (response.ok) {
+      const release = (await response.json()) as GitHubReleaseResponse;
+      const latestVersion = (release.tag_name || currentVersion).replace(/^v/i, '');
+      const hasUpdate = compareSemver(latestVersion, currentVersion) > 0;
+
+      const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
+      const assets = release.assets || [];
+      const preferred =
+        assets.find((a) => a.name.endsWith(`-${arch}.dmg`)) ||
+        assets.find((a) => a.name.endsWith('.dmg')) ||
+        assets.find((a) => a.name.endsWith(`-${arch}.zip`)) ||
+        null;
+
+      return {
+        currentVersion,
+        latestVersion,
+        hasUpdate,
+        releaseName: release.name || `Files v${latestVersion}`,
+        releaseNotes: release.body || '',
+        releaseUrl:
+          release.html_url || `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/latest`,
+        publishedAt: release.published_at || '',
+        assetName: preferred?.name || null,
+        downloadUrl: preferred?.browser_download_url || null,
+        assetSize: preferred?.size || 0,
+      };
+    }
+  } catch {
+    // Fall through to rate-limit-free web redirect check
+  }
+
+  // Fallback when GitHub API returns 403 (rate limit) or fails
+  return checkViaWebRedirect(currentVersion);
 }
 
 export async function downloadAndOpenUpdate(
@@ -90,13 +133,14 @@ export async function downloadAndOpenUpdate(
   const destPath = path.join(downloadsDir, safeName);
 
   const response = await net.fetch(downloadUrl, {
+    redirect: 'follow',
     headers: {
       'User-Agent': `Files-Mac-App/${app.getVersion()}`,
     },
   });
 
   if (!response.ok || !response.body) {
-    throw new Error(`Download failed (${response.status})`);
+    throw new Error(`Download failed (HTTP ${response.status})`);
   }
 
   const totalBytes = Number(response.headers.get('content-length') || 0);
@@ -113,7 +157,8 @@ export async function downloadAndOpenUpdate(
         fileStream.write(Buffer.from(value));
         receivedBytes += value.byteLength;
         if (!win.isDestroyed()) {
-          const percent = totalBytes > 0 ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100)) : 0;
+          const percent =
+            totalBytes > 0 ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100)) : 0;
           win.webContents.send('files:update-download-progress', {
             percent,
             receivedBytes,
@@ -129,7 +174,6 @@ export async function downloadAndOpenUpdate(
     });
   }
 
-  // Open the downloaded DMG / installer directly
   await shell.openPath(destPath);
   return { savedPath: destPath };
 }

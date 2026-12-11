@@ -303,7 +303,8 @@ export const App: React.FC = () => {
       setUpdateInfo(info);
     } catch (err) {
       if (openModal) {
-        setUpdateError(err instanceof Error ? err.message : 'Unable to reach GitHub');
+        const raw = err instanceof Error ? err.message : 'Unable to reach GitHub';
+        setUpdateError(raw.replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, ''));
       }
     } finally {
       setUpdateChecking(false);
