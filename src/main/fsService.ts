@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { shell } from 'electron';
+import { app, shell } from 'electron';
 import type {
   AppEnvironment,
   BatchRenameOperation,
@@ -194,6 +194,8 @@ export function getAppEnvironment(): AppEnvironment {
     homeDir,
     username: os.userInfo().username,
     platform: process.platform,
+    arch: process.arch,
+    version: app.getVersion(),
     favorites,
   };
 }

@@ -18,6 +18,7 @@ import * as cleanupService from './cleanupService';
 import * as memoryService from './memoryService';
 import * as openWithService from './openWithService';
 import * as devService from './devService';
+import * as updateService from './updateService';
 import type { BatchRenameOperation, FileCategory, ThemeMode } from '../shared/types';
 
 app.setName('Files');
@@ -87,6 +88,15 @@ function buildAppMenu(): void {
       label: 'Files',
       submenu: [
         { role: 'about', label: 'About Files' },
+        {
+          label: 'Check for Updates…',
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow() || mainWindow;
+            if (win && !win.isDestroyed()) {
+              win.webContents.send('files:menu-check-updates');
+            }
+          },
+        },
         { type: 'separator' },
         { role: 'services' },
         { type: 'separator' },
@@ -332,6 +342,23 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('files:set-theme-source', (_event, mode: ThemeMode) => {
     nativeTheme.themeSource = mode;
+  });
+
+  ipcMain.handle('files:check-for-updates', () => updateService.checkForUpdates());
+
+  ipcMain.handle(
+    'files:download-and-open-update',
+    (event, downloadUrl: string, assetName: string) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win) throw new Error('Window not found');
+      return updateService.downloadAndOpenUpdate(win, downloadUrl, assetName);
+    }
+  );
+
+  ipcMain.handle('files:open-external-url', (_event, url: string) => {
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      return shell.openExternal(url);
+    }
   });
 }
 

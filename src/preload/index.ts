@@ -4,6 +4,7 @@ import type {
   CommandExitEvent,
   CommandOutputChunk,
   FilesAPI,
+  UpdateDownloadProgress,
 } from '../shared/types';
 
 const filesAPI: FilesAPI = {
@@ -70,6 +71,10 @@ const filesAPI: FilesAPI = {
   getSystemTheme: () => ipcRenderer.invoke('files:get-system-theme'),
   getSystemAccent: () => ipcRenderer.invoke('files:get-system-accent'),
   setThemeSource: (mode) => ipcRenderer.invoke('files:set-theme-source', mode),
+  checkForUpdates: () => ipcRenderer.invoke('files:check-for-updates'),
+  downloadAndOpenUpdate: (downloadUrl: string, assetName: string) =>
+    ipcRenderer.invoke('files:download-and-open-update', downloadUrl, assetName),
+  openExternalUrl: (url: string) => ipcRenderer.invoke('files:open-external-url', url),
   onSystemThemeChange: (cb: (theme: 'dark' | 'light') => void) => {
     const listener = (_event: Electron.IpcRendererEvent, theme: 'dark' | 'light') => cb(theme);
     ipcRenderer.on('files:system-theme-changed', listener);
@@ -79,6 +84,16 @@ const filesAPI: FilesAPI = {
     const listener = (_event: Electron.IpcRendererEvent, hex: string) => cb(hex);
     ipcRenderer.on('files:system-accent-changed', listener);
     return () => ipcRenderer.removeListener('files:system-accent-changed', listener);
+  },
+  onUpdateDownloadProgress: (cb: (progress: UpdateDownloadProgress) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, progress: UpdateDownloadProgress) => cb(progress);
+    ipcRenderer.on('files:update-download-progress', listener);
+    return () => ipcRenderer.removeListener('files:update-download-progress', listener);
+  },
+  onMenuCheckUpdates: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on('files:menu-check-updates', listener);
+    return () => ipcRenderer.removeListener('files:menu-check-updates', listener);
   },
 };
 

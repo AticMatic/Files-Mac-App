@@ -97,7 +97,28 @@ export interface AppEnvironment {
   homeDir: string;
   username: string;
   platform: string;
+  arch: string;
+  version: string;
   favorites: SidebarLocation[];
+}
+
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseName: string;
+  releaseNotes: string;
+  releaseUrl: string;
+  publishedAt: string;
+  assetName: string | null;
+  downloadUrl: string | null;
+  assetSize: number;
+}
+
+export interface UpdateDownloadProgress {
+  percent: number;
+  receivedBytes: number;
+  totalBytes: number;
 }
 
 export type CleanupCategoryId =
@@ -270,8 +291,13 @@ export interface FilesAPI {
   getSystemTheme: () => Promise<'dark' | 'light'>;
   getSystemAccent: () => Promise<string>;
   setThemeSource: (mode: ThemeMode) => Promise<void>;
+  checkForUpdates: () => Promise<UpdateInfo>;
+  downloadAndOpenUpdate: (downloadUrl: string, assetName: string) => Promise<{ savedPath: string }>;
+  openExternalUrl: (url: string) => Promise<void>;
   onSystemThemeChange: (cb: (theme: 'dark' | 'light') => void) => () => void;
   onSystemAccentChange: (cb: (hex: string) => void) => () => void;
+  onUpdateDownloadProgress: (cb: (progress: UpdateDownloadProgress) => void) => () => void;
+  onMenuCheckUpdates: (cb: () => void) => () => void;
 }
 
 declare global {

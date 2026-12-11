@@ -15,7 +15,10 @@ import {
 interface SettingsModalProps {
   preferences: UserPreferences;
   systemAccent: string;
+  appVersion: string;
   showHidden: boolean;
+  updateAvailableVersion: string | null;
+  onCheckForUpdates: () => void;
   onChange: (next: UserPreferences) => void;
   onToggleHidden: (val: boolean) => void;
   onClose: () => void;
@@ -24,7 +27,10 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   preferences,
   systemAccent,
+  appVersion,
   showHidden,
+  updateAvailableVersion,
+  onCheckForUpdates,
   onChange,
   onToggleHidden,
   onClose,
@@ -293,6 +299,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </label>
             </div>
           </div>
+
+          {/* Software Updates */}
+          <div className="settings-section">
+            <div className="settings-section-title">Software Updates</div>
+            <div className="settings-group">
+              <div className="settings-row">
+                <div>
+                  <div className="settings-label">Files v{appVersion}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 1 }}>
+                    {updateAvailableVersion
+                      ? `Update available: v${updateAvailableVersion}`
+                      : 'Check GitHub Releases for new versions'}
+                  </div>
+                </div>
+                <button
+                  className={`mac-btn ${updateAvailableVersion ? 'primary' : ''}`}
+                  onClick={onCheckForUpdates}
+                >
+                  {updateAvailableVersion ? `Update to v${updateAvailableVersion}` : 'Check Now'}
+                </button>
+              </div>
+              <label className="settings-row" style={{ cursor: 'pointer' }}>
+                <span className="settings-label">Automatically check for updates on launch</span>
+                <input
+                  type="checkbox"
+                  className="mac-switch"
+                  checked={preferences.autoCheckUpdates}
+                  onChange={(e) => update('autoCheckUpdates', e.target.checked)}
+                />
+              </label>
+            </div>
+          </div>
         </div>
 
         <div
@@ -313,7 +351,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <RotateCcw size={12} /> Reset Defaults
             </button>
             <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
-              Files v0.1.0 · by Aticmatic
+              Files v{appVersion} · by Aticmatic
             </span>
           </div>
           <button className="mac-btn primary" onClick={onClose}>

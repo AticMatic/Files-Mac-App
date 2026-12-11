@@ -7,6 +7,7 @@ import {
   Columns2,
   Columns3,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -48,6 +49,8 @@ import type {
   OpenWithApp,
   ProjectInfo,
   SortField,
+  UpdateDownloadProgress,
+  UpdateInfo,
   ViewMode,
   VolumeInfo,
 } from '../shared/types';
@@ -62,6 +65,7 @@ import { CleanupMemoryView } from './components/CleanupMemoryView';
 import { SettingsModal } from './components/SettingsModal';
 import { TransferModal, type TransferMode } from './components/TransferModal';
 import { CommandDrawer, type DrawerLine } from './components/CommandDrawer';
+import { UpdateModal } from './components/UpdateModal';
 import {
   ACCENT_PRESETS,
   loadPreferences,
@@ -125,6 +129,7 @@ export const App: React.FC = () => {
 
   const [showHidden, setShowHidden] = useState(false);
   const [showInspector, setShowInspector] = useState(false);
+  const [autoRevealInspector, setAutoRevealInspector] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
   const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>('dark');
   const [systemAccent, setSystemAccent] = useState<string>('#007aff');
@@ -140,6 +145,12 @@ export const App: React.FC = () => {
   const [deepSearchResults, setDeepSearchResults] = useState<FileEntry[] | null>(null);
   const [deepSearchLoading, setDeepSearchLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updateDownloading, setUpdateDownloading] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<UpdateDownloadProgress | null>(null);
   const [pinnedPaths, setPinnedPaths] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('files:pinned') || '[]');
@@ -279,6 +290,56 @@ export const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('files:recentDestinations', JSON.stringify(recentDestinations));
   }, [recentDestinations]);
+
+  const handleCheckForUpdates = useCallback(async (openModal: boolean) => {
+    if (openModal) {
+      setSettingsOpen(false);
+      setUpdateModalOpen(true);
+    }
+    setUpdateChecking(true);
+    setUpdateError(null);
+    try {
+      const info = await window.filesAPI.checkForUpdates();
+      setUpdateInfo(info);
+    } catch (err) {
+      if (openModal) {
+        setUpdateError(err instanceof Error ? err.message : 'Unable to reach GitHub');
+      }
+    } finally {
+      setUpdateChecking(false);
+    }
+  }, []);
+
+  const handleDownloadUpdate = useCallback(async () => {
+    if (!updateInfo?.downloadUrl || !updateInfo.assetName || updateDownloading) return;
+    setUpdateDownloading(true);
+    setUpdateProgress({ percent: 0, receivedBytes: 0, totalBytes: updateInfo.assetSize });
+    try {
+      await window.filesAPI.downloadAndOpenUpdate(updateInfo.downloadUrl, updateInfo.assetName);
+      showToast(`Downloaded ${updateInfo.assetName} — installer opened`);
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Download failed');
+    } finally {
+      setUpdateDownloading(false);
+    }
+  }, [updateInfo, updateDownloading, showToast]);
+
+  // Silent startup update check + menu bar listener + download progress listener
+  useEffect(() => {
+    const unsubProgress = window.filesAPI.onUpdateDownloadProgress(setUpdateProgress);
+    const unsubMenu = window.filesAPI.onMenuCheckUpdates(() => handleCheckForUpdates(true));
+    let timer: number | null = null;
+    if (preferences.autoCheckUpdates) {
+      timer = window.setTimeout(() => {
+        handleCheckForUpdates(false);
+      }, 4000);
+    }
+    return () => {
+      unsubProgress();
+      unsubMenu();
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [preferences.autoCheckUpdates, handleCheckForUpdates]);
 
   // Initial boot
   useEffect(() => {
@@ -629,6 +690,23 @@ export const App: React.FC = () => {
     return source.filter((e) => set.has(e.path));
   }, [activePane, activeListing, deepSearchMode, deepSearchResults]);
 
+  // Debounce auto-reveal Inspector when unpinned so double-clicking a folder never flashes the panel
+  useEffect(() => {
+    if (showInspector) {
+      setAutoRevealInspector(false);
+      return;
+    }
+    if (selectedEntries.length === 0) {
+      setAutoRevealInspector(false);
+      return;
+    }
+    if (autoRevealInspector) return;
+    const timer = window.setTimeout(() => {
+      setAutoRevealInspector(true);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [showInspector, selectedEntries.length, activePane?.path, autoRevealInspector]);
+
   const handleOpenEntry = useCallback(
     (paneKey: 'primary' | 'secondary', entry: FileEntry) => {
       if (entry.isDirectory && entry.category !== 'app') {
@@ -913,10 +991,19 @@ export const App: React.FC = () => {
         return;
       }
 
-      if (paletteOpen || settingsOpen || transferModal || goToOpen || batchRenameOpen || folderSizeTarget) {
+      if (
+        paletteOpen ||
+        settingsOpen ||
+        updateModalOpen ||
+        transferModal ||
+        goToOpen ||
+        batchRenameOpen ||
+        folderSizeTarget
+      ) {
         if (e.key === 'Escape') {
           setPaletteOpen(false);
           setSettingsOpen(false);
+          setUpdateModalOpen(false);
           setTransferModal(null);
           setGoToOpen(false);
           setBatchRenameOpen(false);
@@ -1242,6 +1329,14 @@ export const App: React.FC = () => {
         id: 'terminal',
         label: 'Open in External macOS Terminal',
         run: () => window.filesAPI.openTerminalAt(activePane.path),
+      },
+      {
+        id: 'check-updates',
+        label: updateInfo?.hasUpdate
+          ? `Update Available: Files v${updateInfo.latestVersion}…`
+          : 'Check for Updates…',
+        subtitle: `Current version v${env?.version || '0.1.1'}`,
+        run: () => handleCheckForUpdates(true),
       },
       {
         id: 'settings',
@@ -1597,6 +1692,18 @@ export const App: React.FC = () => {
               </>
             )}
 
+            {/* Update Available Pill (only shown when a newer GitHub Release exists) */}
+            {updateInfo?.hasUpdate && (
+              <button
+                className="mac-btn primary"
+                style={{ height: 24, padding: '0 9px', fontSize: 11.5 }}
+                onClick={() => setUpdateModalOpen(true)}
+                title={`Update available: Files v${updateInfo.latestVersion}`}
+              >
+                <Download size={11.5} /> v{updateInfo.latestVersion}
+              </button>
+            )}
+
             {/* Quick Appearance Toggle (Always accessible in Topbar) */}
             <button
               className="toolbar-btn"
@@ -1719,7 +1826,7 @@ export const App: React.FC = () => {
                 {activeTab.secondary && renderPane(activeTab.secondary, 'secondary')}
               </main>
 
-              {(showInspector || selectedEntries.length > 0) && (
+              {(showInspector || (autoRevealInspector && selectedEntries.length > 0)) && (
                 <InspectorPanel
                   selectedEntries={selectedEntries}
                   currentDir={activePane.path}
@@ -2296,10 +2403,27 @@ export const App: React.FC = () => {
         <SettingsModal
           preferences={preferences}
           systemAccent={systemAccent}
+          appVersion={env.version}
           showHidden={showHidden}
+          updateAvailableVersion={updateInfo?.hasUpdate ? updateInfo.latestVersion : null}
+          onCheckForUpdates={() => handleCheckForUpdates(true)}
           onChange={setPreferences}
           onToggleHidden={setShowHidden}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {/* Software Update Sheet */}
+      {updateModalOpen && (
+        <UpdateModal
+          updateInfo={updateInfo}
+          checking={updateChecking}
+          error={updateError}
+          downloading={updateDownloading}
+          progress={updateProgress}
+          onCheckAgain={() => handleCheckForUpdates(true)}
+          onDownload={handleDownloadUpdate}
+          onClose={() => setUpdateModalOpen(false)}
         />
       )}
 

@@ -28,6 +28,7 @@ export interface UserPreferences {
   calculateFolderSizes: boolean;
   enableAnimations: boolean;
   showMenuIcons: boolean;
+  autoCheckUpdates: boolean;
 }
 
 export const ACCENT_PRESETS: Record<
@@ -99,6 +100,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   calculateFolderSizes: true,
   enableAnimations: true,
   showMenuIcons: true,
+  autoCheckUpdates: true,
 };
 
 const STORAGE_KEY = 'files:preferences:v1';

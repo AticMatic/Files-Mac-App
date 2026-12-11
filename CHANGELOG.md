@@ -2,6 +2,14 @@
 
 All notable changes to **Files by Aticmatic** will be documented in this file.
 
+## [0.1.1] - 2026-12-11
+
+### Added
+- **Built-in Auto & Manual Updater**: Automatically checks GitHub Releases on launch (configurable in **Settings → Software Updates**), adds **Files → Check for Updates…** to the macOS menu bar and Command Palette (`⌘K`), displays a subtle topbar badge when a newer version is available, and downloads + opens the exact Apple Silicon or Intel `.dmg` installer with live progress.
+
+### Fixed
+- **Double-Click Folder Preview Flash**: Debounced the auto-reveal Preview Inspector (`240ms` when unpinned) so double-clicking a folder opens it cleanly without briefly flashing the right-hand details panel.
+
 ## [0.1.0] - 2026-12-11
 
 Initial public open-source release of **Files** for macOS.

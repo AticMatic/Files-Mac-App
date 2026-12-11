@@ -9,19 +9,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AticMatic/Files-Mac-App/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0a84ff?style=flat-square" alt="Release v0.1.0" /></a>
+  <a href="https://github.com/AticMatic/Files-Mac-App/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/release-v0.1.1-0a84ff?style=flat-square" alt="Release v0.1.1" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon%20%26%20Intel)-333?style=flat-square" alt="macOS" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-30d158?style=flat-square" alt="MIT License" /></a>
 </p>
 
-## Download (v0.1.0)
+## Download (v0.1.1)
 
 | Mac Architecture | Installer (Recommended) | Portable Archive |
 | --- | --- | --- |
-| **Apple Silicon** (M1 / M2 / M3 / M4) | [Files-0.1.0-arm64.dmg](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-arm64.dmg) | [Files-0.1.0-arm64.zip](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-arm64.zip) |
-| **Intel Mac** (x64) | [Files-0.1.0-x64.dmg](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-x64.dmg) | [Files-0.1.0-x64.zip](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-x64.zip) |
+| **Apple Silicon** (M1 / M2 / M3 / M4) | [Files-0.1.1-arm64.dmg](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.1/Files-0.1.1-arm64.dmg) | [Files-0.1.1-arm64.zip](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.1/Files-0.1.1-arm64.zip) |
+| **Intel Mac** (x64) | [Files-0.1.1-x64.dmg](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.1/Files-0.1.1-x64.dmg) | [Files-0.1.1-x64.zip](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.1/Files-0.1.1-x64.zip) |
 
-- All releases & checksums: **[GitHub Releases](https://github.com/AticMatic/Files-Mac-App/releases/tag/v0.1.0)** · [SHA256SUMS.txt](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/SHA256SUMS.txt)
+- All releases & checksums: **[GitHub Releases](https://github.com/AticMatic/Files-Mac-App/releases/latest)** · [SHA256SUMS.txt](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.1/SHA256SUMS.txt)
 
 ### Installation
 
