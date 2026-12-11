@@ -1,12 +1,32 @@
-# Files by Aticmatic
+<p align="center">
+  <img src="build/icon.png" alt="Files by Aticmatic" width="112" />
+</p>
 
-A fast, clean, developer-first open-source file manager for macOS — built to replace Finder’s everyday frustrations with effortless file transfers, dual-pane split view, live folder sizes, smart storage cleanup, and built-in developer tools.
+<h1 align="center">Files by Aticmatic</h1>
 
-## Download & Install (macOS)
+<p align="center">
+  A fast, clean, developer-first open-source file manager for macOS — built to replace Finder’s everyday frustrations with effortless file transfers, dual-pane split view, live folder sizes, smart storage cleanup, and built-in developer tools.
+</p>
 
-1. Download **`Files-0.1.0-arm64.dmg`** (Apple Silicon) or **`Files-0.1.0-x64.dmg`** (Intel) from the [GitHub Releases](../../releases) page.
-2. Open the `.dmg` and drag **Files** into your **Applications** folder.
-3. **First Launch (Unsigned Open-Source Build)**: Because v0.1.0 is not yet Apple-notarized, macOS Gatekeeper may show a warning on first launch. Either:
+<p align="center">
+  <a href="https://github.com/AticMatic/Files-Mac-App/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0a84ff?style=flat-square" alt="Release v0.1.0" /></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon%20%26%20Intel)-333?style=flat-square" alt="macOS" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-30d158?style=flat-square" alt="MIT License" /></a>
+</p>
+
+## Download (v0.1.0)
+
+| Mac Architecture | Installer (Recommended) | Portable Archive |
+| --- | --- | --- |
+| **Apple Silicon** (M1 / M2 / M3 / M4) | [Files-0.1.0-arm64.dmg](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-arm64.dmg) | [Files-0.1.0-arm64.zip](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-arm64.zip) |
+| **Intel Mac** (x64) | [Files-0.1.0-x64.dmg](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-x64.dmg) | [Files-0.1.0-x64.zip](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/Files-0.1.0-x64.zip) |
+
+- All releases & checksums: **[GitHub Releases](https://github.com/AticMatic/Files-Mac-App/releases/tag/v0.1.0)** · [SHA256SUMS.txt](https://github.com/AticMatic/Files-Mac-App/releases/download/v0.1.0/SHA256SUMS.txt)
+
+### Installation
+
+1. Download the `.dmg` for your Mac above, open it, and drag **Files** into your **Applications** folder.
+2. **First Launch (Unsigned Open-Source Build)**: Because `v0.1.0` is not yet Apple-notarized, macOS Gatekeeper may show a warning the first time you open it. Either:
    - Run once in Terminal:
      ```bash
      xattr -cr /Applications/Files.app
