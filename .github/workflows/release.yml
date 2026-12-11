@@ -1,0 +1,46 @@
+name: Release macOS Builds
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-mac:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build macOS DMG & ZIP (Apple Silicon + Intel)
+        run: npm run package:mac:universal
+
+      - name: Generate SHA-256 Checksums
+        working-directory: release
+        run: shasum -a 256 Files-*.dmg Files-*.zip > SHA256SUMS.txt
+
+      - name: Upload to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release/Files-*.dmg
+            release/Files-*.zip
+            release/SHA256SUMS.txt
